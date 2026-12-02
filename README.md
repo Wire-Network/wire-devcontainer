@@ -195,7 +195,7 @@ Configured in `.devcontainer/devcontainer.json`:
 
 The `wire-devcontainer:latest` image (Ubuntu 24.04) includes:
 
-- **C/C++**: clang-18, cmake, ninja-build, ccache
+- **C/C++**: Clang 18 for Sysio, LLVM/Clang/LLD 23.1 and `patchelf` for CDT, CMake, Ninja, ccache
 - **Rust**: stable toolchain
 - **Node.js**: 24.14.1 (nvm) + pnpm 10.32.1
 - **Go**: system package

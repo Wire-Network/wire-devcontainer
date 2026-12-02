@@ -99,6 +99,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       zip \
       ca-certificates
 
+RUN --mount=type=bind,source=scripts/wire-local-setup.bash,target=/tmp/wire-setup.bash \
+    bash /tmp/wire-setup.bash --install-cdt-llvm
+
 # -- Rust (stable) --
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
 ENV PATH="/root/.cargo/bin:${PATH}"

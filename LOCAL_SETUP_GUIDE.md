@@ -140,8 +140,9 @@ The script fails fast if any of these are missing on `PATH`:
 | `git`       | clone the Wire repos                                          |
 | `cmake`     | configure `wire-cdt` / `wire-sysio`                           |
 | `ninja`     | cmake generator used for both native builds                   |
-| `clang-18`  | `CC` (also needed for `clang++-18`)                           |
-| `clang++-18`| `CXX`                                                         |
+| `clang-18`, `clang++-18` | Sysio's host compiler                               |
+| `clang-23`, `clang++-23` | CDT's host compiler                                 |
+| LLVM/LLD 23.1, `patchelf` | CDT's bundled toolchain and runtime staging        |
 | `pnpm`      | TypeScript monorepo installs (libraries-ts / tools-ts / opp)  |
 | `npm`       | `wire-ethereum` install + `npm link` for OPP bundles          |
 | `node`      | runtime for the JS / Hardhat builds                           |
@@ -154,6 +155,9 @@ link against (`libcurl4-openssl-dev`, `libbz2-dev`, `liblzma-dev`,
 `pkg-config`, `autoconf`, `autoconf-archive`, `automake`, `libtool`,
 `build-essential`, `binutils`, `ccache`, `python3`-{`pip`,`venv`,`dev`}).
 These are the same packages installed in the Dockerfile's `apt-get` block.
+The normal setup installs CDT's LLVM packages from the LLVM APT feed. When
+preparing a host for `--skip-apt`, run `bash scripts/wire-local-setup.bash --install-cdt-llvm`
+or rebuild the devcontainer image.
 
 ## Configuration
 
@@ -245,7 +249,7 @@ stage points cmake at.
 
 ```bash
 cd "${WIRE_ROOT}/wire-cdt"
-cmake \
+CC=/usr/bin/clang-23 CXX=/usr/bin/clang++-23 cmake \
   -G Ninja \
   -DENABLE_CCACHE=ON \
   -DENABLE_DISTCC=OFF \
@@ -253,8 +257,8 @@ cmake \
   -DCMAKE_TOOLCHAIN_FILE="${PWD}/vcpkg/scripts/buildsystems/vcpkg.cmake" \
   -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
   -DCMAKE_BUILD_TYPE=Debug \
-  -DCMAKE_C_COMPILER="${CC}" \
-  -DCMAKE_CXX_COMPILER="${CXX}" \
+  -DCMAKE_C_COMPILER=/usr/bin/clang-23 \
+  -DCMAKE_CXX_COMPILER=/usr/bin/clang++-23 \
   -DCMAKE_INSTALL_PREFIX="${WIRE_PREFIX}" \
   -DCMAKE_PREFIX_PATH="${WIRE_PREFIX}" \
   -DCMAKE_PARALLEL_LEVEL="${MP_COUNT}" \

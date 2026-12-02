@@ -39,6 +39,26 @@ require_cmd() {
   command -v "$1" >/dev/null 2>&1 || die "required command not found on PATH: $1"
 }
 
+install_cdt_llvm() (
+  . /etc/os-release
+  [[ "${ID:-}" == ubuntu && -n "${VERSION_CODENAME:-}" ]] || die "CDT's LLVM APT setup requires Ubuntu"
+  local -a root=()
+  if (( EUID != 0 )); then
+    require_cmd sudo
+    root=(sudo)
+  fi
+  local key suite="llvm-toolchain-${VERSION_CODENAME}-23"
+  key=$(mktemp)
+  trap 'rm -f "$key"' EXIT
+  curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key -o "$key"
+  "${root[@]}" install -m 0644 "$key" /usr/share/keyrings/apt-llvm.asc
+  printf 'deb [signed-by=/usr/share/keyrings/apt-llvm.asc] https://apt.llvm.org/%s/ %s main\n' \
+    "$VERSION_CODENAME" "$suite" | "${root[@]}" tee /etc/apt/sources.list.d/apt-llvm.list >/dev/null
+  "${root[@]}" apt-get update
+  "${root[@]}" env DEBIAN_FRONTEND=noninteractive apt-get install -y -t "$suite" \
+    clang-23 llvm-23-dev libclang-23-dev libclang-rt-23-dev lld-23 patchelf
+)
+
 # Clone <url> into <dir-name> at $WIRE_ROOT, optionally checking out <branch>.
 # If the target directory already exists, the clone is skipped (idempotent
 # re-runs after a partial failure).
@@ -91,8 +111,10 @@ clone_repo() {
 usage() {
   cat <<EOF
 Usage: $(basename "$0") [--git-ssh] [--skip-apt] [--skip-clone] [-h|--help] <WIRE_ROOT>
+       $(basename "$0") --install-cdt-llvm
 
   WIRE_ROOT       Directory to clone every Wire repo into.
+  --install-cdt-llvm  Install only CDT's LLVM build dependencies. Requires curl and CA certificates.
   --ignore-docker If docker is detected, ignore the incompatibility error.
   --git-ssh       Use SSH (git@github.com:...) URLs instead of HTTPS.
   --skip-apt      Skip the apt-get installation steps.
@@ -102,6 +124,11 @@ Usage: $(basename "$0") [--git-ssh] [--skip-apt] [--skip-clone] [-h|--help] <WIR
   -h, --help      Show this help and exit.
 EOF
 }
+
+if [[ $# -eq 1 && "$1" == --install-cdt-llvm ]]; then
+  install_cdt_llvm
+  exit
+fi
 
 GIT_SSH=0
 SKIP_APT=0
@@ -260,6 +287,7 @@ else
     vim \
     zip \
     ca-certificates
+  install_cdt_llvm
 fi
 
 NVM_DIR="${HOME}/.nvm"
@@ -432,7 +460,17 @@ log "bootstrapping vcpkg for wire-sysio"
 
 log "configuring wire-cdt"
 cd "${WIRE_ROOT}/wire-cdt"
-cmake \
+CDT_CC=$CC
+CDT_CXX=$CXX
+if [[ -f cmake/SystemLLVM.cmake ]]; then
+  for cmd in clang-23 clang++-23 llvm-config-23 wasm-ld-23 patchelf; do
+    command -v "$cmd" >/dev/null 2>&1 ||
+      die "missing CDT build dependency $cmd. Rebuild the devcontainer image or run this script with --install-cdt-llvm."
+  done
+  CDT_CC=$(command -v clang-23)
+  CDT_CXX=$(command -v clang++-23)
+fi
+CC="${CDT_CC}" CXX="${CDT_CXX}" cmake \
   -G Ninja \
   -DENABLE_CCACHE=ON \
   -DENABLE_DISTCC=OFF \
@@ -440,8 +478,8 @@ cmake \
   -DCMAKE_TOOLCHAIN_FILE="${PWD}/vcpkg/scripts/buildsystems/vcpkg.cmake" \
   -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
   -DCMAKE_BUILD_TYPE=Debug \
-  -DCMAKE_C_COMPILER="${CC}" \
-  -DCMAKE_CXX_COMPILER="${CXX}" \
+  -DCMAKE_C_COMPILER="${CDT_CC}" \
+  -DCMAKE_CXX_COMPILER="${CDT_CXX}" \
   -DCMAKE_INSTALL_PREFIX="${WIRE_PREFIX}" \
   -DCMAKE_PREFIX_PATH="${WIRE_PREFIX}" \
   -DCMAKE_PARALLEL_LEVEL="${MP_COUNT}" \
@@ -449,7 +487,7 @@ cmake \
   -B build/debug
 
 log "building wire-cdt"
-cmake --build build/debug -j"${MP_COUNT}" --target all
+CC="${CDT_CC}" CXX="${CDT_CXX}" cmake --build build/debug -j"${MP_COUNT}" --target all
 cmake --install build/debug
 
 # ---------------------------------------------------------------------------
