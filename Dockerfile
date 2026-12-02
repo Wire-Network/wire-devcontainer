@@ -63,6 +63,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       zip \
       ca-certificates
 
+COPY scripts/wire-local-setup.bash /usr/local/bin/wire-local-setup.bash
+RUN bash /usr/local/bin/wire-local-setup.bash --install-cdt-llvm
+
 RUN groupmod -n dev ubuntu && \
     usermod -l dev -d /home/dev -m -s /usr/bin/fish ubuntu && \
     echo "dev ALL=(ALL:ALL) NOPASSWD:ALL" > /etc/sudoers.d/dev && \
