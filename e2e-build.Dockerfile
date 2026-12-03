@@ -41,8 +41,8 @@
 FROM ubuntu:24.04 AS wire-e2e-env
 
 ENV DEBIAN_FRONTEND=noninteractive
-ENV CC=/usr/bin/clang-18
-ENV CXX=/usr/bin/clang++-18
+ENV CC=/usr/bin/clang-23
+ENV CXX=/usr/bin/clang++-23
 ARG MP_COUNT=8
 ENV MP_COUNT=${MP_COUNT}
 ENV PKG_CACHE_PATH=/root/.pkg-cache
@@ -78,10 +78,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       libusb-1.0-0-dev \
       libzstd-dev \
       zlib1g-dev \
-      llvm-18 \
-      clang-18 \
-      clang-tools-18 \
-      libclang-18-dev \
       ninja-build \
       pkg-config \
       python3 \
