@@ -95,7 +95,7 @@ Extra repos can be passed as positional args to `up`. Duplicates are filtered.
 
 ## Dockerfile
 
-Ubuntu 24.04 base with: clang-18, cmake, ninja, ccache, Rust (stable), Go, Python 3, Node.js 24.14.1 (nvm), pnpm 10.32.1, Foundry, Solana CLI, Claude Code. Non-root `dev` user (UID 1000). Entrypoint is tini + fish.
+Ubuntu 24.04 base with: clang-23, cmake, ninja, ccache, Rust (stable), Go, Python 3, Node.js 24.14.1 (nvm), pnpm 10.32.1, Foundry, Solana CLI, Claude Code. Non-root `dev` user (UID 1000). Entrypoint is tini + fish.
 
 All caches under `/cache/` (ccache, vcpkg, pnpm, cargo) — mounted as Docker named volumes so they persist across tasks.
 

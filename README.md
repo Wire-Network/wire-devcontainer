@@ -11,7 +11,7 @@ plus a few optional flags:
 | Flag             | Default        | Effect                                                                                                                                                              |
 |------------------|----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `--git-ssh`      | _off_ (HTTPS)  | Clone via `git@github.com:Wire-Network/<repo>.git` instead of HTTPS.                                                                                                |
-| `--skip-apt`     | _off_          | Skip both `apt-get install` steps. Use on already-provisioned hosts (CI images, prior runs).                                                                        |
+| `--skip-apt`     | _off_          | Skip APT provisioning. Use with an image or host that already has Clang 23 and the build dependencies.                                                           |
 | `--skip-clone`   | _off_          | Don't clone — verify every Wire repo already exists under `WIRE_ROOT`. Missing repos are listed on stderr and the script exits non-zero.                            |
 | `-h`, `--help`   | —              | Print usage and exit.                                                                                                                                                |
 
@@ -195,7 +195,7 @@ Configured in `.devcontainer/devcontainer.json`:
 
 The `wire-devcontainer:latest` image (Ubuntu 24.04) includes:
 
-- **C/C++**: Clang 18 for Sysio, LLVM/Clang/LLD 23.1 and `patchelf` for CDT, CMake, Ninja, ccache
+- **C/C++**: Clang 23 for native builds, LLVM/LLD 23.1 and `patchelf` for CDT, CMake, Ninja, ccache
 - **Rust**: stable toolchain
 - **Node.js**: 24.14.1 (nvm) + pnpm 10.32.1
 - **Go**: system package
@@ -254,6 +254,10 @@ Arguments:
 
 The base image is built automatically by `devcontainer-setup`, but you can also build it manually with
 optional features:
+
+If you already have a Clang 18 image, run the basic build below before starting
+a new agent task. The compiler is installed during image creation, so the task
+can build as `dev` without sudo.
 
 ```fish
 # Basic build (no code search)

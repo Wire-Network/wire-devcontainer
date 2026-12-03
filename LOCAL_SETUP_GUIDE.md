@@ -56,7 +56,7 @@ locally:
 | Flag           | Default       | What it does                                                                                                                                                                                                                                                                                       |
 |----------------|---------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `--git-ssh`    | _off_ (HTTPS) | Switches the GitHub URL prefix from `https://github.com/Wire-Network/<repo>.git` to `git@github.com:Wire-Network/<repo>.git`. Use when your machine is set up to push/pull via SSH and HTTPS would prompt for credentials. Selected transport is logged at startup.                                  |
-| `--skip-apt`   | _off_         | Skips both `apt-get install` steps (the bootstrap packages and the full build/runtime toolchain). Use on hosts that are already provisioned (CI images, prior runs, customized base images). The `sudo` / `run_apt` setup is also skipped, so the script no longer needs root for this phase.        |
+| `--skip-apt`   | _off_         | Skips all APT provisioning, including the Clang 23 and CDT packages. Use on a preprovisioned host or image to skip privileged setup. |
 | `--skip-clone` | _off_         | Instead of cloning, verifies that every repo in `WIRE_REPOS` already exists as a git checkout under `WIRE_ROOT`. If any are missing, prints `[wire-local-setup][error] --skip-clone set but the following repos are missing under <WIRE_ROOT>:` followed by the missing repo names to stderr and exits non-zero. |
 | `-h`, `--help` | —             | Prints usage and exits 0.                                                                                                                                                                                                                                                                          |
 
@@ -140,8 +140,7 @@ The script fails fast if any of these are missing on `PATH`:
 | `git`       | clone the Wire repos                                          |
 | `cmake`     | configure `wire-cdt` / `wire-sysio`                           |
 | `ninja`     | cmake generator used for both native builds                   |
-| `clang-18`, `clang++-18` | Sysio's host compiler                               |
-| `clang-23`, `clang++-23` | CDT's host compiler                                 |
+| `clang-23`, `clang++-23` | Sysio and CDT's host compiler                      |
 | LLVM/LLD 23.1, `patchelf` | CDT's bundled toolchain and runtime staging        |
 | `pnpm`      | TypeScript monorepo installs (libraries-ts / tools-ts / opp)  |
 | `npm`       | `wire-ethereum` install + `npm link` for OPP bundles          |
@@ -151,13 +150,14 @@ The script fails fast if any of these are missing on `PATH`:
 You also need the native dev libraries that both `wire-cdt` and `wire-sysio`
 link against (`libcurl4-openssl-dev`, `libbz2-dev`, `liblzma-dev`,
 `libusb-1.0-0-dev`, `libgmp-dev`, `libzstd-dev`, `zlib1g-dev`,
-`libstdc++-14-dev`, `libclang-18-dev`, `llvm-18`, `libncurses5-dev`,
+`libstdc++-14-dev`, `libncurses5-dev`,
 `pkg-config`, `autoconf`, `autoconf-archive`, `automake`, `libtool`,
 `build-essential`, `binutils`, `ccache`, `python3`-{`pip`,`venv`,`dev`}).
 These are the same packages installed in the Dockerfile's `apt-get` block.
-The normal setup installs CDT's LLVM packages from the LLVM APT feed. When
-preparing a host for `--skip-apt`, run `bash scripts/wire-local-setup.bash --install-cdt-llvm`
-or rebuild the devcontainer image.
+The normal setup installs Clang 23 and CDT's LLVM packages from the LLVM APT feed.
+For `--skip-apt`, use the rebuilt devcontainer image or have an administrator run
+`bash scripts/wire-local-setup.bash --install-cdt-llvm` on the host. Configure
+fresh build directories when switching from an older compiler.
 
 ## Configuration
 
@@ -169,8 +169,8 @@ they're unset:
 | `WIRE_ROOT`   | _(positional arg, required)_            | Resolved to absolute path; created if missing  |
 | `WIRE_PREFIX` | `${WIRE_ROOT}/local-prefix`             | Hardcoded — cmake `INSTALL_PREFIX`             |
 | `MP_COUNT`    | `min(nproc, 32)`, falls back to `8`     | Build parallelism for `cmake --build`          |
-| `CC`          | `$(which clang-18)`                     | Required: clang-18 must be on `PATH`           |
-| `CXX`         | `$(which clang++-18)`                   | Required: clang++-18 must be on `PATH`         |
+| `CC`          | `$(command -v clang-23)`                | Required: clang-23 must be on `PATH`           |
+| `CXX`         | `$(command -v clang++-23)`              | Required: clang++-23 must be on `PATH`         |
 
 ## What the Script Does, Step by Step
 

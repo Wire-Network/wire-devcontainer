@@ -1,8 +1,8 @@
 FROM ubuntu:24.04 AS wire-devcontainer
 
 ENV DEBIAN_FRONTEND=noninteractive
-ENV CC=/usr/bin/clang-18
-ENV CXX=/usr/bin/clang++-18
+ENV CC=/usr/bin/clang-23
+ENV CXX=/usr/bin/clang++-23
 ENV MP_COUNT=14
 
 #RUN echo "nameserver 8.8.8.8" > /etc/resolv.conf
@@ -36,14 +36,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       libusb-1.0-0-dev \
       libzstd-dev \
       zlib1g-dev \
-    	libclang-dev \
-      llvm-18 \
-    	llvm-18-dev \
-	    llvm-18-tools \
-	    llvm-18-runtime \
-      clang-18 \
-    	clang-tools-18 \
-      libclang-18-dev \
       ninja-build \
       pkg-config \
       python3 \
@@ -157,7 +149,7 @@ WORKDIR /workspace
 
 ARG HUGGING_FACE_HUB_TOKEN_ARG=""
 ENV HUGGING_FACE_HUB_TOKEN="${HUGGING_FACE_HUB_TOKEN_ARG}"
-RUN if [[ "${HUGGING_FACE_HUB_TOKEN}" != "" ]]; then; \
+RUN if [ -n "${HUGGING_FACE_HUB_TOKEN}" ]; then \
     curl -fsSL https://raw.githubusercontent.com/FarhanAliRaza/claude-context-local/main/scripts/install.sh | bash && \
 		claude mcp add code-search \
 	    --scope user -- \
